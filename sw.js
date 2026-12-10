@@ -1,6 +1,6 @@
 // IMPORTANT: change CACHE_NAME (v2 -> v3 ...) every time you upload a new version,
 // otherwise players keep getting the old cached files.
-const CACHE_NAME = 'meteor-treasure-v3';
+const CACHE_NAME = 'meteor-treasure-v5';
 
 // Every file the game needs to run offline. Names must match the real files exactly,
 // including capital letters (web servers are case-sensitive).

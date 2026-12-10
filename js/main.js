@@ -8,6 +8,9 @@ var SKY_GROUND_ROW = 670;   // row in the sky images where the painted ground ba
 
 var score = 0;
 
+// Fixed drawing order (higher = drawn on top), so every browser stacks things the same way
+var DEPTH = { sky: 0, ground: 1, gem: 3, explosion: 4, rover: 5, meteor: 6, dirt: 7, hud: 10, hudText: 11, popup: 20, popupText: 21 };
+
 function isMuted() { return localStorage.volume == 0; }
 function highScore() { return parseInt(localStorage.highscore, 10) || 0; }
 
@@ -137,12 +140,12 @@ class MainScene extends Phaser.Scene {
         this.gameend = this.sound.add('gameend');
 
         // ---- Sky: night underneath, day on top; day fades out and back in ----
-        this.skyNight = this.add.image(0, 0, 'sky-night').setOrigin(0.5, 0);
-        this.skyDay = this.add.image(0, 0, 'sky-day').setOrigin(0.5, 0);
+        this.skyNight = this.add.image(0, 0, 'sky-night').setOrigin(0.5, 0).setDepth(DEPTH.sky);
+        this.skyDay = this.add.image(0, 0, 'sky-day').setOrigin(0.5, 0).setDepth(DEPTH.sky);
 
         // ---- Ground ----
-        this.ground = this.add.image(0, 0, 'ground').setOrigin(0, 0);
-        this.dirt = this.add.image(0, 0, 'dirt').setOrigin(0, 0);
+        this.ground = this.add.image(0, 0, 'ground').setOrigin(0, 0).setDepth(DEPTH.ground);
+        this.dirt = this.add.image(0, 0, 'dirt').setOrigin(0, 0).setDepth(DEPTH.dirt);
 
         // ---- Groups ----
         this.gems = this.physics.add.group({ allowGravity: false, immovable: true });
@@ -150,7 +153,7 @@ class MainScene extends Phaser.Scene {
         this.bombs = this.physics.add.group();
 
         // ---- Rover ----
-        this.player = this.physics.add.sprite(0, 0, 'rover', 0).setOrigin(0.5, 1);
+        this.player = this.physics.add.sprite(0, 0, 'rover', 0).setOrigin(0.5, 1).setDepth(DEPTH.rover);
         this.player.body.setAllowGravity(false);
         this.player.body.setCollideWorldBounds(true);
         this.player.body.setSize(70, 96).setOffset(12, 22);   // a little smaller than the frame: fairer hits
@@ -178,9 +181,9 @@ class MainScene extends Phaser.Scene {
         this.notifypopup = this.add.text(0, 0, '', {
             fontFamily: 'Arial', fontStyle: 'bold', color: '#ffffff', align: 'center'
         }).setOrigin(0.5).setAlpha(0);
-        [this.pauseBtn, this.playBtn, this.volOnBtn, this.volOffBtn, this.scorepanel].forEach(function (o) { o.setDepth(10); });
-        this.labelScore.setDepth(11);
-        this.notifypopup.setDepth(11);
+        [this.pauseBtn, this.playBtn, this.volOnBtn, this.volOffBtn, this.scorepanel].forEach(function (o) { o.setDepth(DEPTH.hud); });
+        this.labelScore.setDepth(DEPTH.hudText);
+        this.notifypopup.setDepth(DEPTH.hudText);
         this.updateVolumeButtons();
 
         this.pauseBtn.on('pointerup', function () { if (!this.paused && !this.die) { this.setPause(true); } }, this);
@@ -194,8 +197,8 @@ class MainScene extends Phaser.Scene {
             // Visual guides only: holding anywhere on the left/right half moves the rover
             this.leftpaddle = this.add.image(0, 0, 'left').setOrigin(0, 1).setAlpha(0.5);
             this.rightpaddle = this.add.image(0, 0, 'right').setOrigin(1, 1).setAlpha(0.5);
-            this.leftpaddle.setDepth(10);
-            this.rightpaddle.setDepth(10);
+            this.leftpaddle.setDepth(DEPTH.hud);
+            this.rightpaddle.setDepth(DEPTH.hud);
         }
 
         // ---- Input ----
@@ -241,7 +244,7 @@ class MainScene extends Phaser.Scene {
         this.dirt.setPosition(0, this.groundTop - 9 * sf).setDisplaySize(w, 9 * sf);
 
         this.player.setScale(sf);
-        this.player.y = this.groundTop + Math.round(4 * sf);   // treads sit just into the soil
+        this.player.y = this.groundTop;   // bottom of the treads is hidden behind the dirt line
         if (this.player.x === 0) { this.player.x = w / 2; }
         this.player.x = Phaser.Math.Clamp(this.player.x, 0, w);
 
@@ -367,7 +370,7 @@ class MainScene extends Phaser.Scene {
         var x = Phaser.Math.Between(1, this.scale.width);
         // origin at the bottom so bomb.y is the tip of the rock
         var bomb = this.bombs.create(x, -10, 'bomb', 1);
-        bomb.setOrigin(0.5, 1).setScale(this.sf);
+        bomb.setOrigin(0.5, 1).setScale(this.sf).setDepth(DEPTH.meteor);
         bomb.body.setSize(34, 44).setOffset(7, 49);   // the rock, not the flame trail
         if (maxmeteoracceleration > this.meteoracc) { this.meteoracc += meteoraccincreaserate; }
         bomb.body.setGravityY(meteorspeed * this.sf);
@@ -378,7 +381,7 @@ class MainScene extends Phaser.Scene {
     bombHitGround(bomb) {
         var x = bomb.x;
         bomb.destroy();
-        var xpl = this.add.sprite(x, this.groundTop, 'explode', 1).setOrigin(0.5, 1).setScale(this.sf);
+        var xpl = this.add.sprite(x, this.groundTop, 'explode', 1).setOrigin(0.5, 1).setScale(this.sf).setDepth(DEPTH.explosion);
         this.explosions.add(xpl);
         xpl.play('xplode');
         xpl.once('animationcomplete', function () {
@@ -387,7 +390,7 @@ class MainScene extends Phaser.Scene {
             if (Math.random() < gemchance) {
                 var red = Math.random() < redgemshare;
                 var gem = this.gems.create(x, this.groundTop, red ? 'reddai' : 'dai', 1);
-                gem.setOrigin(0.5, 1).setScale(this.sf);
+                gem.setOrigin(0.5, 1).setScale(this.sf).setDepth(DEPTH.gem);
                 gem.score = red ? 10 : 1;
                 gem.play(red ? 'redsparkle' : 'sparkle');
             }
@@ -434,10 +437,10 @@ class MainScene extends Phaser.Scene {
         this.gameend.play();
 
         var w = this.scale.width, h = this.scale.height;
-        this.popup = this.add.image(w / 2, h / 2, 'scorepopup').setOrigin(0.5).setDepth(20);
+        this.popup = this.add.image(w / 2, h / 2, 'scorepopup').setOrigin(0.5).setDepth(DEPTH.popup);
         this.popupText = this.add.text(w / 2, h / 2, String(score), {
             fontFamily: 'Trebuchet MS, Impact, Arial', color: '#ffffff', align: 'center'
-        }).setOrigin(0.5).setDepth(21);
+        }).setOrigin(0.5).setDepth(DEPTH.popupText);
         this.scorepanel.setVisible(false);
         this.labelScore.setVisible(false);
         this.pauseBtn.setVisible(false);

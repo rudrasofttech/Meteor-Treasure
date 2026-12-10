@@ -73,6 +73,7 @@ MeteorTreasure2/
 - **Controls:** keyboard left/right arrows (or A/D); P or Esc pauses; touch = hold left or right half of the screen (touches that start on the top-right HUD are ignored). On touch devices (`runningdevice == "mobile"`) semi-transparent arrow guides are shown.
 - **Settings in index.html:** `meteorspawnms` 350, `meteoracceleration` 200 (+`meteoraccincreaserate` 5 per meteor up to `maxmeteoracceleration` 2000), `meteorspeed` 50, `roverdefaultspeed` 300 + score capped at `rovermaxspeed` 450, `gemchance` 0.2, `redgemshare` 0.2 (so 16% blue = 1 pt, 4% red = 10 pts), `dayduration` / `nightduration` 30 s, `skyfadeduration` 6 s.
 - **Day/night:** night sky underneath, day sky on top; a looping tween fades the day sky out and back in. Ground and rover are tinted slightly darker at night (`applyDayNight`). Starts in daytime.
+- **Drawing order** is fixed with the `DEPTH` table at the top of main.js: sky 0, ground 1, gems 3, explosions 4, rover 5, meteors 6, dirt line 7 (in front, so things look like they sit in the soil), HUD 10+, game-over popup 20+.
 - **Hit boxes** are a little smaller than the pictures (rover 70×96, meteor = rock only 34×44) so hits feel fair.
 - **One meteor hit = game over.** Camera shake, rover plays `explode-right` / `explode-left` (new art, 12 frames at 10 fps), then the score popup.
 - **Sound:** mute uses Phaser's global mute (`this.sound.mute`), saved as `localStorage.volume`.
@@ -99,7 +100,7 @@ MeteorTreasure2/
 - Decision: moved off Phaser 2. Phaser 3 stopped at 3.90 (May 2025); **Phaser 4** is the maintained successor with almost the same API, so the game was ported straight to **Phaser 4.2.1** (4.3.0 came out the same day and was skipped as too new).
 - `js/main.js` rewritten as two Phaser 4 scenes; `index.html` loads `js/phaser.min.js` and has a cleaned-up settings block.
 - New art wired in: rover (standing + driving both directions), rover explosion right/left, day and night skies with crossfade. New files copied into `images/` with lowercase names (`rover.png`, `rover-explode-right.png`, `rover-explode-left.png`, `sky-day.jpg`, `sky-night.jpg`).
-- `sw.js`: `CACHE_NAME` → `meteor-treasure-v3`; list now has `phaser.min.js` and the new images (38 files). `images/Rover_Sprites.png` (1 MB), `images/BG_1366x768.jpg` and `js/phaser.js` are no longer used — safe to delete.
+- `sw.js`: `CACHE_NAME` → `meteor-treasure-v5`; list now has `phaser.min.js` and the new images (38 files). `images/Rover_Sprites.png` (1 MB), `images/BG_1366x768.jpg` and `js/phaser.js` are no longer used — safe to delete.
 - Old Phaser 2 versions of `index.html`, `js/main.js`, `sw.js` backed up in `_original-backup/phaser2-version/`.
 - Tested headless (desktop 1366×768 and phone 844×390, served from a `/meteortreasure/` sub-folder): all assets load, driving, gems, score/highscore, pause/resume, day/night, explosion, game over, restart, resize and offline reload all work. Owner still to test on a real phone, then push.
 
