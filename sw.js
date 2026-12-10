@@ -1,6 +1,6 @@
 // IMPORTANT: change CACHE_NAME (v2 -> v3 ...) every time you upload a new version,
 // otherwise players keep getting the old cached files.
-const CACHE_NAME = 'meteor-treasure-v2';
+const CACHE_NAME = 'meteor-treasure-v3';
 
 // Every file the game needs to run offline. Names must match the real files exactly,
 // including capital letters (web servers are case-sensitive).
@@ -10,11 +10,14 @@ const ASSETS = [
     'manifest.json',
     'privacy.html',
     'js/main.js',
-    'js/phaser.js',
+    'js/phaser.min.js',
     // Images
     'images/Splash-Screen.jpg',
-    'images/BG_1366x768.jpg',
-    'images/Rover_Sprites.png',
+    'images/sky-day.jpg',
+    'images/sky-night.jpg',
+    'images/rover.png',
+    'images/rover-explode-right.png',
+    'images/rover-explode-left.png',
     'images/Efx_Explosion_v02.png',
     'images/Sprites_BlueGem_42x50.png',
     'images/redgem-sprite.png',

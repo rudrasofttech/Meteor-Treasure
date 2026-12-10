@@ -2,7 +2,8 @@
 
 Drive your rover, dodge falling meteors and collect the gems they leave behind.
 
-- **Play:** https://rudrasofttech.github.io/Meteor-Treasure/
+- **Play:** https://www.rudrasofttech.com/meteortreasure/
+- Project status, plans and art prompts: [PROJECT_NOTES.md](PROJECT_NOTES.md)
 - Built with Phaser 2. Installable as a PWA and playable offline.
 - Privacy policy: [privacy.html](privacy.html)
 

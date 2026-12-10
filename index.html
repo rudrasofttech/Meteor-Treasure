@@ -201,62 +201,28 @@
         // Phones and tablets get on-screen arrow guides; computers use the keyboard
         var runningdevice = (('ontouchstart' in window) || navigator.maxTouchPoints > 0) &&
             window.matchMedia('(pointer: coarse)').matches ? "mobile" : "desktop";
-        var playsound = true;
-        if (localStorage.volume == undefined) {
-            localStorage.volume = 1;
-        }
+        if (localStorage.volume == undefined) { localStorage.volume = 1; }
+        if (localStorage.highscore == undefined) { localStorage.highscore = 0; }
 
-        if (localStorage.highscore == undefined) {
-            localStorage.highscore = 0;
-        }
-
+        // ---- Game settings (speeds are in design pixels for a 1366x768 screen; they scale with the screen) ----
+        var splashscreenwidth = 1200;      // size of images/Splash-Screen.jpg
         var splashscreenheight = 500;
-        var splashscreenwidth = 1200;
-        var groundheight = 100;
 
-        var subtextobj = {
-            text: 'Use LEFT & RIGHT arrow keys to move Rover.',
-            fontstyle: { font: "45px Arial", fontWeight: "bold", fill: "#fff", align: "center" },
-            margintop: 50
-        };
+        var meteorspawnms = 350;           // a new meteor every 350 ms
+        var meteoracceleration = 200;      // starting fall acceleration
+        var meteoraccincreaserate = 5;     // added for every meteor ...
+        var maxmeteoracceleration = 2000;  // ... up to this limit
+        var meteorspeed = 50;              // extra gravity on each meteor
 
-        var notifypopupstyle = {
-            fontstyle: { font: "30px Arial", fontWeight: "bold", fill: "#fff", align: "center" },
-            margintop: 50
-        };
+        var roverdefaultspeed = 300;       // rover speed = 300 + score ...
+        var rovermaxspeed = 450;           // ... capped at 450
 
-        var playerheight = 120;
-        var playerwidth = 95;
+        var gemchance = 0.2;               // chance a meteor impact leaves a gem
+        var redgemshare = 0.2;             // share of those gems that are red (10 points)
 
-        var bombheight = 95;
-        var bombwidth = 48;
-
-        var gemheight = 50;
-        var gemwidth = 42;
-
-        var meteoracceleration = 200;
-        var meteorspeed = 50;
-        var maxmeteoracceleration = 2000;
-
-        var scorepopupheight = 375;
-        var scorepopupwidth = 747;
-
-        var scorepanelheight = 83;
-        var scorepanelwidth = 339;
-
-        var playbtnheight = 77;
-        var playbtnwidth = 77;
-
-        var volumebtnheight = 77;
-        var volumebtnwidth = 77;
-
-        var roverdefaultspeed = 300;
-        var rovermaxspeed = 450;
-
-        var labelscorestyle = {
-            margintop: 15,
-            fontstyle: { font: "40px Trebuchet MS, Verdana, Comic Sans MS", fill: "#ffffff", align: "left" }
-        };
+        var dayduration = 30000;           // ms of full daylight
+        var nightduration = 30000;         // ms of full night
+        var skyfadeduration = 6000;        // ms for sunset / sunrise crossfade
     </script>
 </head>
 <body>
@@ -316,7 +282,7 @@
 
     <div id="gameDiv"></div>
 
-    <script src="js/phaser.js"></script>
+    <script src="js/phaser.min.js"></script>
     <script src="js/main.js"></script>
     <script>
         // Register Service Worker for PWA (relative path: works in any folder or domain)
