@@ -1,0 +1,397 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="theme-color" content="#000000" />
+    <title>Meteor Treasure</title>
+    <meta name="description" content="Dodge falling meteors and collect gems with your rover!" />
+    <link rel="icon" href="images/favicon.ico" />
+    <link rel="apple-touch-icon" href="images/apple-touch-icon.png" />
+    <link rel="manifest" href="manifest.json" />
+    <style>
+        * { box-sizing: border-box; }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #000;
+        }
+        #gameDiv {
+            width: 100%;
+            height: 100%;
+            position: fixed;
+            top: 0;
+            left: 0;
+        }
+        #gameDiv canvas {
+            display: block;
+            width: 100% !important;
+            height: 100% !important;
+        }
+        /* ---- Loader overlay ---- */
+        #loader {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: #000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+            color: #fff;
+            font-family: Arial, sans-serif;
+        }
+        .loader-spinner {
+            width: 64px;
+            height: 64px;
+            border: 6px solid #333;
+            border-top-color: #4af;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        #loader-label {
+            font-size: 18px;
+            color: #aaa;
+            letter-spacing: 1px;
+        }
+        #loader-progress {
+            font-size: 28px;
+            font-weight: bold;
+            margin-top: 8px;
+        }
+        /* ---- Portrait rotation overlay ---- */
+        #rotate-overlay {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: #000;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            color: #fff;
+            font-family: Arial, sans-serif;
+            text-align: center;
+            padding: 20px;
+        }
+        #rotate-overlay svg {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 24px;
+            animation: rotateHint 2s ease-in-out infinite;
+        }
+        @keyframes rotateHint {
+            0%, 100% { transform: rotate(0deg); }
+            50% { transform: rotate(90deg); }
+        }
+        #rotate-overlay p {
+            font-size: 22px;
+            margin: 0;
+        }
+        @media (orientation: portrait) {
+            #rotate-overlay { display: flex; }
+        }
+
+        /* ---- PWA Install Popup ---- */
+        #installOverlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.78);
+            z-index: 20000;
+            align-items: center;
+            justify-content: center;
+        }
+        #installPopup {
+            background: #0a1628;
+            border: 2px solid #2a6b9c;
+            border-radius: 16px;
+            padding: 28px 24px 20px;
+            max-width: 340px;
+            width: 90%;
+            color: #fff;
+            font-family: Arial, sans-serif;
+            text-align: center;
+            position: relative;
+        }
+        #installPopup img {
+            width: 64px;
+            height: 64px;
+            border-radius: 14px;
+            margin-bottom: 12px;
+        }
+        #installPopup h2 {
+            font-size: 22px;
+            margin: 0 0 6px;
+            color: #4af;
+            font-weight: bold;
+        }
+        #installPopup p.subtitle {
+            font-size: 13px;
+            color: #8ab;
+            margin: 0 0 18px;
+        }
+        #installPopup ol {
+            text-align: left;
+            padding-left: 20px;
+            margin: 0 0 20px;
+            line-height: 1.8;
+            font-size: 14px;
+            color: #dde;
+        }
+        #installPopup ol li {
+            margin-bottom: 4px;
+        }
+        #installPopup ol li .icon {
+            font-style: normal;
+            font-size: 16px;
+        }
+        #installPopup .btn-install {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            background: #4af;
+            color: #0a1628;
+            font-size: 16px;
+            font-weight: bold;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            margin-bottom: 10px;
+        }
+        #installPopup .btn-dismiss {
+            display: block;
+            width: 100%;
+            padding: 10px;
+            background: transparent;
+            color: #8ab;
+            font-size: 13px;
+            border: none;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+        #installPopup .btn-dismiss:hover { color: #fff; }
+        #installPopup .close-x {
+            position: absolute;
+            top: 10px; right: 14px;
+            font-size: 20px;
+            color: #8ab;
+            cursor: pointer;
+            line-height: 1;
+            background: none;
+            border: none;
+            padding: 0;
+        }
+    </style>
+
+    <script>
+        // Phones and tablets get on-screen arrow guides; computers use the keyboard
+        var runningdevice = (('ontouchstart' in window) || navigator.maxTouchPoints > 0) &&
+            window.matchMedia('(pointer: coarse)').matches ? "mobile" : "desktop";
+        var playsound = true;
+        if (localStorage.volume == undefined) {
+            localStorage.volume = 1;
+        }
+
+        if (localStorage.highscore == undefined) {
+            localStorage.highscore = 0;
+        }
+
+        var splashscreenheight = 500;
+        var splashscreenwidth = 1200;
+        var groundheight = 100;
+
+        var subtextobj = {
+            text: 'Use LEFT & RIGHT arrow keys to move Rover.',
+            fontstyle: { font: "45px Arial", fontWeight: "bold", fill: "#fff", align: "center" },
+            margintop: 50
+        };
+
+        var notifypopupstyle = {
+            fontstyle: { font: "30px Arial", fontWeight: "bold", fill: "#fff", align: "center" },
+            margintop: 50
+        };
+
+        var playerheight = 120;
+        var playerwidth = 95;
+
+        var bombheight = 95;
+        var bombwidth = 48;
+
+        var gemheight = 50;
+        var gemwidth = 42;
+
+        var meteoracceleration = 200;
+        var meteorspeed = 50;
+        var maxmeteoracceleration = 2000;
+
+        var scorepopupheight = 375;
+        var scorepopupwidth = 747;
+
+        var scorepanelheight = 83;
+        var scorepanelwidth = 339;
+
+        var playbtnheight = 77;
+        var playbtnwidth = 77;
+
+        var volumebtnheight = 77;
+        var volumebtnwidth = 77;
+
+        var roverdefaultspeed = 300;
+        var rovermaxspeed = 450;
+
+        var labelscorestyle = {
+            margintop: 15,
+            fontstyle: { font: "40px Trebuchet MS, Verdana, Comic Sans MS", fill: "#ffffff", align: "left" }
+        };
+    </script>
+</head>
+<body>
+    <!-- Asset loader overlay -->
+    <div id="loader">
+        <div class="loader-spinner"></div>
+        <div id="loader-label">LOADING</div>
+        <div id="loader-progress">0%</div>
+    </div>
+
+    <!-- Portrait mode overlay -->
+    <div id="rotate-overlay">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#4af" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="7" y="2" width="10" height="20" rx="2" ry="2"/>
+            <line x1="12" y1="18" x2="12" y2="18"/>
+        </svg>
+        <p>Please rotate your device<br>to landscape mode to play.</p>
+    </div>
+
+    <!-- PWA Install Popup -->
+    <div id="installOverlay">
+        <div id="installPopup">
+            <button class="close-x" onclick="dismissInstall()" aria-label="Close">&times;</button>
+            <img src="images/icon2.png" alt="Meteor Treasure" />
+            <h2>Install Meteor Treasure</h2>
+            <p class="subtitle">Play offline, fullscreen &amp; anytime&nbsp;&mdash;&nbsp;like a real app!</p>
+
+            <!-- Android steps -->
+            <ol id="stepsAndroid" style="display:none">
+                <li>Tap the <i class="icon">&#8942;</i> menu in Chrome&rsquo;s top-right corner</li>
+                <li>Tap <strong>&ldquo;Add to Home screen&rdquo;</strong> or <strong>&ldquo;Install app&rdquo;</strong></li>
+                <li>Tap <strong>&ldquo;Add&rdquo;</strong> or <strong>&ldquo;Install&rdquo;</strong> to confirm</li>
+                <li>Open <strong>Meteor Treasure</strong> from your Home Screen &mdash; enjoy!</li>
+            </ol>
+
+            <!-- iOS steps -->
+            <ol id="stepsIOS" style="display:none">
+                <li>Tap the <i class="icon">&#9108;</i> <strong>Share</strong> button at the bottom of Safari</li>
+                <li>Scroll down and tap <strong>&ldquo;Add to Home Screen&rdquo;</strong></li>
+                <li>Tap <strong>&ldquo;Add&rdquo;</strong> in the top-right corner</li>
+                <li>Open <strong>Meteor Treasure</strong> from your Home Screen &mdash; enjoy!</li>
+            </ol>
+
+            <!-- Desktop Chrome/Edge steps -->
+            <ol id="stepsDesktop" style="display:none">
+                <li>Click the <i class="icon">&#10515;</i> <strong>install icon</strong> in the browser address bar, <em>or</em></li>
+                <li>Open the browser menu (<strong>&hellip;</strong>&nbsp;/&nbsp;<strong>&#8942;</strong>) and click <strong>&ldquo;Install Meteor Treasure&rdquo;</strong></li>
+                <li>Click <strong>&ldquo;Install&rdquo;</strong> in the confirmation dialog</li>
+                <li>Meteor Treasure will open as a standalone app &mdash; enjoy!</li>
+            </ol>
+
+            <!-- One-tap install button (Android / Desktop when native prompt available) -->
+            <button id="btnNativeInstall" class="btn-install" style="display:none" onclick="triggerNativeInstall()">&#11015;&nbsp;Install Now</button>
+            <button class="btn-dismiss" onclick="dismissInstall()">Maybe later</button>
+        </div>
+    </div>
+
+    <div id="gameDiv"></div>
+
+    <script src="js/phaser.js"></script>
+    <script src="js/main.js"></script>
+    <script>
+        // Register Service Worker for PWA (relative path: works in any folder or domain)
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function () {
+                navigator.serviceWorker.register('sw.js').catch(function (err) {
+                    console.warn('Service worker registration failed:', err);
+                });
+            });
+        }
+    </script>
+
+    <script>
+        // PWA Install Popup Logic
+        var deferredInstallPrompt = null;
+
+        // Capture the native Android / Desktop install prompt
+        window.addEventListener('beforeinstallprompt', function (e) {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+        });
+
+        function showInstallPopup() {
+            var isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+            var isAndroid = /android/i.test(navigator.userAgent);
+
+            // Don't show if already running as installed PWA
+            var isPWA = window.matchMedia('(display-mode: fullscreen)').matches ||
+                        window.matchMedia('(display-mode: standalone)').matches ||
+                        window.navigator.standalone === true;
+            if (isPWA) return;
+
+            // Don't show if user previously dismissed
+            if (localStorage.getItem('mtInstallDismissed') === '1') return;
+
+            // Don't show inside the Android (Play Store) or Windows (Microsoft Store) app
+            if (document.referrer.indexOf('android-app://') === 0) return;
+
+            if (isIOS) {
+                document.getElementById('stepsIOS').style.display = 'block';
+            } else if (isAndroid) {
+                if (deferredInstallPrompt) {
+                    document.getElementById('btnNativeInstall').style.display = 'block';
+                } else {
+                    document.getElementById('stepsAndroid').style.display = 'block';
+                }
+            } else {
+                if (deferredInstallPrompt) {
+                    document.getElementById('btnNativeInstall').style.display = 'block';
+                } else {
+                    document.getElementById('stepsDesktop').style.display = 'block';
+                }
+            }
+
+            document.getElementById('installOverlay').style.display = 'flex';
+        }
+
+        function triggerNativeInstall() {
+            if (!deferredInstallPrompt) return;
+            deferredInstallPrompt.prompt();
+            deferredInstallPrompt.userChoice.then(function () {
+                deferredInstallPrompt = null;
+                dismissInstall();
+            });
+        }
+
+        function dismissInstall() {
+            document.getElementById('installOverlay').style.display = 'none';
+            localStorage.setItem('mtInstallDismissed', '1');
+        }
+
+        // Show popup 4 seconds after load
+        window.addEventListener('load', function () {
+            setTimeout(showInstallPopup, 4000);
+        });
+    </script>
+</body>
+</html>
