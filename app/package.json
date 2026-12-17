@@ -10,7 +10,8 @@
     "ios:add": "npm run copy && npx cap add ios",
     "ios": "npm run copy && npx cap sync ios && npx cap open ios",
     "windows:dev": "npm run copy && npx tauri dev",
-    "windows": "npm run copy && npx tauri build"
+    "windows": "npm run copy && npx tauri build",
+    "msix": "npm run windows && powershell -ExecutionPolicy Bypass -File scripts/make-msix.ps1"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.0",

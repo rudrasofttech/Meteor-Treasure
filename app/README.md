@@ -50,10 +50,12 @@ Run the command again after every change to the game – it re-copies the files.
 **Microsoft Store (Partner Center)**
 - Set your price, and Pricing and availability → **Free trial: 15 days**
 - The app checks the trial and sells the game itself; no add-on needed.
-- Submit it as an **MSIX** package. The Store's trial and purchase only work for MSIX apps
-  (a plain .msi/.exe submission can't use them). Convert the installer from `npm run windows`
-  with Microsoft's free **MSIX Packaging Tool** (from the Microsoft Store), using the
-  publisher name and identity Partner Center gives you.
+- Build the Store package: **`npm run msix`** → `app\MeteorTreasure.msix`
+  (needs the Windows SDK for makeappx.exe). Upload it under Packages; the Store signs it.
+- Identity is already set in `msix/AppxManifest.xml` (from Product Identity:
+  63040RudraSofttech.MeteorTreasure, Store ID 9WZDNCRCWF6S). Raise `Version` there
+  before every submission – it must be higher than the version in the Store.
+- Partner Center will ask why the app needs `runFullTrust`: it's a desktop (Tauri) game.
 
 ## Testing without the stores
 
