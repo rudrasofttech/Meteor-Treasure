@@ -201,62 +201,47 @@
         // Phones and tablets get on-screen arrow guides; computers use the keyboard
         var runningdevice = (('ontouchstart' in window) || navigator.maxTouchPoints > 0) &&
             window.matchMedia('(pointer: coarse)').matches ? "mobile" : "desktop";
-        var playsound = true;
-        if (localStorage.volume == undefined) {
-            localStorage.volume = 1;
-        }
+        if (localStorage.volume == undefined) { localStorage.volume = 1; }
+        if (localStorage.highscore == undefined) { localStorage.highscore = 0; }
 
-        if (localStorage.highscore == undefined) {
-            localStorage.highscore = 0;
-        }
-
+        // ---- Game settings (speeds are in design pixels for a 1366x768 screen; they scale with the screen) ----
+        var splashscreenwidth = 1200;      // size of images/Splash-Screen.jpg
         var splashscreenheight = 500;
-        var splashscreenwidth = 1200;
-        var groundheight = 100;
 
-        var subtextobj = {
-            text: 'Use LEFT & RIGHT arrow keys to move Rover.',
-            fontstyle: { font: "45px Arial", fontWeight: "bold", fill: "#fff", align: "center" },
-            margintop: 50
-        };
+        var meteorspawnms = 350;           // a new meteor every 350 ms
+        var meteoracceleration = 200;      // starting fall acceleration
+        var meteoraccincreaserate = 5;     // added for every meteor ...
+        var maxmeteoracceleration = 2000;  // ... up to this limit
+        var meteorspeed = 50;              // extra gravity on each meteor
 
-        var notifypopupstyle = {
-            fontstyle: { font: "30px Arial", fontWeight: "bold", fill: "#fff", align: "center" },
-            margintop: 50
-        };
+        var roverdefaultspeed = 300;       // rover speed = 300 + score ...
+        var rovermaxspeed = 450;           // ... capped at 450
 
-        var playerheight = 120;
-        var playerwidth = 95;
+        var gemchance = 0.2;               // chance a meteor impact leaves a gem
+        var redgemshare = 0.2;             // share of those gems that are red (10 points)
 
-        var bombheight = 95;
-        var bombwidth = 48;
+        var dayduration = 30000;           // ms of full daylight
+        var nightduration = 30000;         // ms of full night
+        var skyfadeduration = 6000;        // ms for sunset / sunrise crossfade
 
-        var gemheight = 50;
-        var gemwidth = 42;
-
-        var meteoracceleration = 200;
-        var meteorspeed = 50;
-        var maxmeteoracceleration = 2000;
-
-        var scorepopupheight = 375;
-        var scorepopupwidth = 747;
-
-        var scorepanelheight = 83;
-        var scorepanelwidth = 339;
-
-        var playbtnheight = 77;
-        var playbtnwidth = 77;
-
-        var volumebtnheight = 77;
-        var volumebtnwidth = 77;
-
-        var roverdefaultspeed = 300;
-        var rovermaxspeed = 450;
-
-        var labelscorestyle = {
-            margintop: 15,
-            fontstyle: { font: "40px Trebuchet MS, Verdana, Comic Sans MS", fill: "#ffffff", align: "left" }
-        };
+        // ---- Surface -> cave loop ----
+        var surfacetimetocave = 60;        // seconds on the surface before the ground cracks open into a cave (the CAVE bar shows progress)
+        var surfacehearts = false;         // false = one meteor hit ends the game on the surface (classic); true = hearts on the surface too
+        var cavehearts = 3;                // hearts on the surface when surfacehearts = true
+        // ---- Cave runner ----
+        var caveduration = 60;             // seconds of cave before the exit (then back to the surface, one level harder)
+        var cavespeed = 420;               // cave scroll speed at the start (+10% each level, +30% by the end of a run)
+        var cavegravity = 2600;            // pull back down (higher = snappier jumps)
+        var cavesmalljump = 115;           // height in px of a quick-tap hop
+        var cavelongjump = 215;            // height in px of a held big jump (also floats a little longer)
+        var cavelongholdms = 130;          // hold the jump longer than this (ms) for the big jump
+        var ramduration = 1.5;             // seconds the speed burst lasts (smashes stalagmites and boulders)
+        var ramspeed = 2.6;                // how many times faster the rover goes during the burst
+        var ramcooldown = 6;               // seconds before the ram can be used again
+        var caverecover = 10;              // seconds of clean driving after a hit before the collapse falls back (2nd hit before that = crushed)
+        var stalagmitegemchance = 0.25;    // share of stalagmites that hide a gem (found only by ramming them)
+        var gemsharered = 0.28;            // of those gems: share that are red (10 pts) ...
+        var gemsharepurple = 0.08;         // ... and purple (25 pts); the rest are blue (1 pt)
     </script>
 </head>
 <body>
@@ -316,11 +301,13 @@
 
     <div id="gameDiv"></div>
 
-    <script src="js/phaser.js"></script>
+    <script src="js/licence.js"></script>
+    <script src="js/phaser.min.js"></script>
     <script src="js/main.js"></script>
     <script>
         // Register Service Worker for PWA (relative path: works in any folder or domain)
-        if ('serviceWorker' in navigator) {
+        // only on the website: the store apps have every file built in
+        if ('serviceWorker' in navigator && Licence.platform === 'web') {
             window.addEventListener('load', function () {
                 navigator.serviceWorker.register('sw.js').catch(function (err) {
                     console.warn('Service worker registration failed:', err);
@@ -390,7 +377,7 @@
 
         // Show popup 4 seconds after load
         window.addEventListener('load', function () {
-            setTimeout(showInstallPopup, 4000);
+            if (Licence.platform === 'web') { setTimeout(showInstallPopup, 4000); }
         });
     </script>
 </body>
