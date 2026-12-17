@@ -1,8 +1,10 @@
 {
-  "appId": "com.rajkiransingh.meteortreasure",
+  "appId": "com.rudrasofttech.meteortreasure",
   "appName": "Meteor Treasure",
   "webDir": "www",
-  "android": { "allowMixedContent": false },
+  "android": {
+    "allowMixedContent": false
+  },
   "plugins": {
     "AdMob": {}
   }
