@@ -1,6 +1,6 @@
 # Meteor Treasure — Project Notes & Handover
 
-_Last updated: 10 December 2026_
+_Last updated: 14 December 2026_
 
 **To resume:** give this file to Claude and say what you want to do next. Everything needed to carry the work forward is in here.
 
@@ -33,7 +33,7 @@ _Last updated: 10 December 2026_
 ```
 MeteorTreasure2/
 ├── index.html          page, loader overlay, rotate-device overlay, install popup, game settings (speeds, timings, gem chances)
-├── js/main.js          all game code (Phaser 4 scenes: InitScene 'init' = loading + splash, MainScene 'main' = gameplay)
+├── js/main.js          all game code (Phaser 4 scenes: 'init' = loading + splash, 'main' = surface, 'cave' = cave runner, 'hud' = buttons/score/hearts/popups on top)
 ├── js/phaser.min.js    Phaser 4.2.1 library (do not edit)
 ├── js/phaser.js        OLD Phaser 2 library — no longer used, safe to delete
 ├── manifest.json       PWA manifest (relative paths, icons 192/512/maskable)
@@ -43,40 +43,51 @@ MeteorTreasure2/
 ├── PROJECT_NOTES.md    this file
 ├── .gitignore          ignores _original-backup/, .vscode/, Thumbs.db, desktop.ini
 ├── .nojekyll
-├── images/             current game art (old style) + new icons
+├── images/             game art (new Meshy art + old splash, gems, buttons)
 ├── sound/              6 mp3 files
-├── New Art From Meshy/ new art in progress (not yet used by the game)
+├── New Art From Meshy/ originals from Meshy (the game loads copies from images/)
 └── _original-backup/   original index.html, main.js, manifest.json, sw.js before fixes (git-ignored)
 ```
 
-### Current asset sizes (frame sizes used in `this.load.spritesheet`)
-| Key | File | Frame size |
+### Current assets (frame sizes used in `this.load.spritesheet`)
+| Key | File | Frame size / notes |
 |---|---|---|
-| rover | images/rover.png (1330×240, new art) | 95×120 — row 1 right (0–1 stand, 2–13 drive), row 2 left (14–15 stand, 16–27 drive) |
-| rover-explode-right / -left | images/rover-explode-right.png / rover-explode-left.png (1140×120) | 95×120, 12 frames |
-| sky-day / sky-night | images/sky-day.jpg / sky-night.jpg | 1366×768; painted ground band from row 670 is hidden under the ground |
-| explode | images/Efx_Explosion_v02.png | 50×76 |
-| dai (blue gem) | images/Sprites_BlueGem_42x50.png | 42×50 |
-| reddai (red gem) | images/redgem-sprite.png | 44×50 |
-| bomb (meteor) | images/Meteor_Sprites.png | 48×95 |
-| left / right buttons | images/left.png / right.png | 98×103 / 99×102 |
-| pause / play | images/pause.png / play.png | 76×79 / 77×77 |
-| fullvolume / novolume | images/fullvolume.png / novolume.png | 77×77 |
-| ground | images/Ground_1366x768.png | stretched to width, height 100×scale |
+| rover | rover.png (1330×240) | 95×120 — row 1 right (0–1 stand, 2–13 drive), row 2 left (14–15 stand, 16–27 drive) |
+| rover-explode-right / -left | rover-explode-right.png / -left.png | 95×120, 12 frames |
+| rover-hurt | rover-hurt.png | 95×120, 4 frames (faces right; flipped in code when facing left) |
+| rover-jump | rover-jump.png (= Meshy rover-jump-v2) | 95×120: 0–1 rise loop, 2–3 fall loop, 4–5 landing |
+| sky-day / sky-night | sky-day.jpg / sky-night.jpg | 1366×768; painted ground band from row 670 hidden under the ground |
+| surface-ground | surface-ground.png | 512×100 seamless tile; soil starts at row 14 |
+| surface-ground-lip | surface-ground-lip.png | top 24 rows of surface-ground, drawn **in front** of rover/meteors/gems (replaces the old orange dirtlayer.png, which clashed with the new ground) |
+| cave-entrance | cave-entrance.png | 512×256 × 6; ground surface at row 75. Copy of the Meshy file with the left/right edges faded so it blends into the ground. Shown at 0.55 scale |
+| meteor / meteor-impact | meteor.png / meteor-impact.png | 64×128 × 6 / 128×128 × 12 |
+| dai / reddai (gems) | Sprites_BlueGem_42x50.png / redgem-sprite.png | 42×50 / 44×50 (old art — new gem-blue/gem-red not made yet) |
+| gem-purple | gem-purple.png | 64×64 × 8 (cave, 25 pts) |
+| cave-bg-far / mid / near | cave-bg-far.jpg / cave-bg-mid.png / cave-bg-near.png | 2732×768 seamless parallax layers (far saved as JPG: no transparency, 70 KB) |
+| cave-floor | cave-floor.png | 128×128 tile, rock top at row 8 |
+| cave-platform | cave-platform.png | 128×64 × 3 (left end, middle, right end) |
+| stalactite, lava-pit, boulder, crystal-spikes | … | 64×160 × 4, 256×96 × 8, 128×128 × 8, 128×64 |
+| crystal-bat, cave-crawler-walk, cave-crawler-squashed, enemy-poof | … | 128×96 × 6, 128×96 × 6, 128×96, 96×96 × 6 |
+| powerup-shield / -magnet / -speed, shield-bubble | … | 96×96 × 4 each, 160×160 × 6 |
+| heart, btn-jump | heart.png, btn-jump.png | 64×64 × 2 (full/empty), 128×128 × 2 (normal/pressed) |
+| buttons, score panel, popup, splash | old art | unchanged |
+
+No longer used (safe to delete): `js/phaser.js`, `images/Rover_Sprites.png`, `images/BG_1366x768.jpg`, `images/Ground_1366x768.png`, `images/dirtlayer.png`, `images/Meteor_Sprites.png`, `images/Efx_Explosion_v02.png`.
 
 ---
 
 ## 3. How the current game works
 
-- **Design resolution** 1366×768; everything scales by `sf = min(width/1366, height/768)` — sizes **and speeds** (since the Phaser 4 port, so the game feels the same on every screen size). Phaser scale mode RESIZE; `layout()` repositions everything when the screen size changes. Landscape only (portrait shows a "rotate device" overlay).
-- **Scenes:** `init` (loads assets, creates all animations, splash screen, tap/any key to start) → `main` (gameplay) → game-over popup → tap / Space / Enter restarts `main` (after a 0.6 s delay so a held finger doesn't restart instantly).
-- **Controls:** keyboard left/right arrows (or A/D); P or Esc pauses; touch = hold left or right half of the screen (touches that start on the top-right HUD are ignored). On touch devices (`runningdevice == "mobile"`) semi-transparent arrow guides are shown.
-- **Settings in index.html:** `meteorspawnms` 350, `meteoracceleration` 200 (+`meteoraccincreaserate` 5 per meteor up to `maxmeteoracceleration` 2000), `meteorspeed` 50, `roverdefaultspeed` 300 + score capped at `rovermaxspeed` 450, `gemchance` 0.2, `redgemshare` 0.2 (so 16% blue = 1 pt, 4% red = 10 pts), `dayduration` / `nightduration` 30 s, `skyfadeduration` 6 s.
-- **Day/night:** night sky underneath, day sky on top; a looping tween fades the day sky out and back in. Ground and rover are tinted slightly darker at night (`applyDayNight`). Starts in daytime.
-- **Drawing order** is fixed with the `DEPTH` table at the top of main.js: sky 0, ground 1, gems 3, explosions 4, rover 5, meteors 6, dirt line 7 (in front, so things look like they sit in the soil), HUD 10+, game-over popup 20+.
-- **Hit boxes** are a little smaller than the pictures (rover 70×96, meteor = rock only 34×44) so hits feel fair.
-- **One meteor hit = game over.** Camera shake, rover plays `explode-right` / `explode-left` (new art, 12 frames at 10 fps), then the score popup.
-- **Sound:** mute uses Phaser's global mute (`this.sound.mute`), saved as `localStorage.volume`.
+- **Loop:** splash → **surface** (30 s, a purple CAVE bar top-left fills up) → big meteor cracks the ground open → rover drives into the cave → **cave run** (45 s) → "Back to the surface!" at **level 2** → … endless. Each level: meteors spawn faster (×0.87 interval, min 160 ms) and start falling faster (+200 acceleration); cave scrolls 10% faster and adds two harder sections from level 2.
+- **Scenes:** `init` loads everything and creates all animations; `main` = surface; `cave` = cave runner; `hud` runs on top of both (score, hearts, pause, volume, touch guides, banners, game-over popup). Run state (score, level, hearts) lives in the global `run` object; music is one global track that keeps playing between surface and cave.
+- **Screen scaling:** design resolution 1366×768. Surface scales everything by `sf = min(width/1366, height/768)` (sizes and speeds). The cave works in design pixels and the camera zooms by `sf`, so wider screens simply see further ahead. Landscape only.
+- **Surface controls:** left/right arrows or A/D; touch = hold left or right half. **Cave controls:** tap anywhere / Space / ↑ / W to jump; hold for a higher jump, let go early for a short hop; jumps pressed just before landing or just after running off an edge still count. **Everywhere:** P or Esc pauses (tap or P to continue); Space/Enter or tap restarts after game over. Touches starting on the top-right buttons are ignored by the game.
+- **Surface:** meteors every 350 ms, 20% of impacts leave a gem (blue 1 pt / red 10 pts). Day/night crossfade (30 s day, 6 s fade, 30 s night); ground and rover darken a little at night. One meteor hit = game over (set `surfacehearts = true` to use hearts on the surface too).
+- **Cave (redesigned 14 Dec 2026, replaces the description below):** the rover stays at a fixed spot and the cave scrolls past. The floor is **generated as it goes** (bumpy, slopes, never repeats), painted from `cave-ground-fill` + `cave-ground-crust` onto 512 px canvas pieces. **No enemies.** Obstacles: stalagmites (3 sizes, sunk into a mound of floor with rubble so they look rooted), double stalagmites, lava lakes (bubbling, splashing, embers), boulders (old art). **Two jumps:** quick tap = hop (115 px), hold > 130 ms = big jump (215 px, floats a little). **Ram:** swipe right / → / D / SHIFT / ram button bottom-left; lasts 1 s, smashes stalagmites and boulders, then recharges 6 s (ring on the button). **Gems hidden in stalagmites:** all look the same; 25% hold a gem (blue 64% / red 28% / purple 8% of those), revealed only by ramming. **Collapse:** a rock wall chases the rover; a hit (stalagmite, boulder, lava) slows the rover and the wall closes in (COLLAPSE meter top-left turns to DANGER!); a second hit within 10 s = crushed (game over); 10 s of clean driving = "You got away!". Falling in lava = a hit + bounce out. Speed rises 30% during a run. After 45 s: "Exit ahead!", light grows, back to the surface one level harder. Particles everywhere (wheel dust, landing dust, ram trail, smash rocks, gem sparkles, lava embers/drops, collapse rocks/dust, ambient motes, crystal spores, drips) — particle shapes are drawn in code until Meshy `particles.png` arrives. Old cave description (11 Dec): Built from 13 hand-made sections joined at random (`chunkList()` in main.js): flat, gap, lava, spikes, stalactites (shake then drop and stick in the floor), boulder (rolls towards you), crawlers, bats (low = jump over, high = don't jump into), platforms over a pit, stairs of platforms, power-up, and from level 2 "gauntlet" and "lava-bats". 3 hearts per cave run; a hit = hurt animation + 1.5 s flashing invincibility; falling into a pit or lava costs a heart and throws the rover back up. Jumping on crawlers and bats defeats them (+5). Gems: blue 1, red 10, purple 25. Power-ups: shield 8 s (blocks hits, bubble around rover), magnet 10 s (pulls gems in), speed 5 s (×1.7 speed and smashes through things). After 45 s a long safe stretch with a gem trail leads out.
+- **Settings in index.html:** surface: `meteorspawnms`, `meteoracceleration`, `meteoraccincreaserate`, `maxmeteoracceleration`, `meteorspeed`, `roverdefaultspeed`, `rovermaxspeed`, `gemchance`, `redgemshare`, `dayduration`, `nightduration`, `skyfadeduration`. Loop/cave (14 Dec): `surfacetimetocave` 30, `surfacehearts` false, `cavehearts` 3 (surface only now), `caveduration` 45, `cavespeed` 420, `cavegravity` 2600, `cavesmalljump` 115, `cavelongjump` 215, `cavelongholdms` 130, `ramduration` 1.0, `ramcooldown` 6, `caverecover` 10, `stalagmitegemchance` 0.25, `gemsharered` 0.28, `gemsharepurple` 0.08.
+- **Drawing order** is fixed with the `DEPTH` table at the top of main.js (surface: sky, ground, cave entrance, gems, explosions, rover, meteors, ground lip in front; cave: backgrounds behind, then floor, lava/platforms, hazards, pickups, enemies, effects, shield; HUD is its own scene on top).
+- **Hit boxes** are smaller than the pictures (rover 70×96 / 66×96, meteor = rock only, stalactite = tip, boulder = circle).
+- **Sound:** no new sounds yet — gem sound is reused for gems/power-ups/stomps, explosion sound for hits. Mute = Phaser global mute, saved as `localStorage.volume`.
 - **Saved in localStorage:** `highscore`, `volume` (1/0), `mtInstallDismissed`.
 
 ---
@@ -103,6 +114,23 @@ MeteorTreasure2/
 - `sw.js`: `CACHE_NAME` → `meteor-treasure-v5`; list now has `phaser.min.js` and the new images (38 files). `images/Rover_Sprites.png` (1 MB), `images/BG_1366x768.jpg` and `js/phaser.js` are no longer used — safe to delete.
 - Old Phaser 2 versions of `index.html`, `js/main.js`, `sw.js` backed up in `_original-backup/phaser2-version/`.
 - Tested headless (desktop 1366×768 and phone 844×390, served from a `/meteortreasure/` sub-folder): all assets load, driving, gems, score/highscore, pause/resume, day/night, explosion, game over, restart, resize and offline reload all work. Owner still to test on a real phone, then push.
+
+### Cave runner + all new art (11 Dec 2026)
+- Owner generated all remaining Meshy art (except gem-blue, gem-red and the optional rover-drive-hd / rover-flip). All 25 sheets checked: exact grids, transparent backgrounds, tiling pieces seamless.
+- Built the full loop: shared HUD scene, surface upgraded (new meteor + impact, new tiled ground with a front lip, cave-opening sequence with a big meteor and the entrance animation), new cave runner scene with all hazards, enemies, gems, power-ups, hearts, jump physics, return to the surface with rising levels.
+- Decisions taken (owner said "go ahead" with the suggested defaults): cave opens after 60 s on the surface (changed to 30 s + CAVE progress bar after the owner never reached the cave); cave run 45 s; surface stays one-hit (setting `surfacehearts`); hearts refill to 3 for each cave run.
+- `sw.js`: `CACHE_NAME` → `meteor-treasure-v8`, 61 files. Meteor replaced with owner's meteor-v2.png (same grid).
+- The surface-only Phaser 4 version is backed up in `_original-backup/phaser4-surface-only/`.
+- Tested headless at 1366×768 and 844×390: surface → cave opening → cave → back to surface (level 2) → pause/resume → death in cave → game over → restart → death on surface → restart, every cave section built once, zero gaps at section joins, offline reload. No errors. **Not yet tested on a real phone; jump feel and difficulty need the owner's play-test.**
+
+### Cave redesign (14 Dec 2026)
+- Owner disliked the old runner (boring, predictable, aliens, floaty jump, flat dull cave, mismatched art). Agreed redesign: see §3 Cave. Decisions: new Meshy art (owner generates), cave first and surface restyle later, auto speed rising over time, lava = a hit.
+- New Meshy prompts (C1–C26) live in the Claude Doc "Meteor Treasure – new cave art prompts for Meshy" (https://claude.ai/artifact/AWWdKvV47mDXK95e5GAnPm) with a checklist. Style anchor = stalagmite.png.
+- In game now (copied to `images/`): stalagmite, stalagmite-smash, cave-ground-fill, cave-ground-crust, cave-bg-far (saved as JPG), cave-bg-mid, cave-ceiling (= Meshy cave-bg-mid-v1, cropped to 2732×428), lava-surface, collapse-wall (reduced to 256 colours, 219 KB), gem-blue, rover-ram (140×120, rover body on the right: origin 0.66).
+- Still to make: particles, rock-chunks, dust-cloud, gem-red, gem-purple, lava-splash, gem-burst, boulder, rover-crushed, btn-ram, lava-bubble, cave-rubble, collapse-icons, stalagmite-root (drawn in front of the stalagmite base). Until then: red gem = old redgem sprite, purple = old gem-purple, boulder = old boulder, particles/ram button/meter drawn in code.
+- No longer used (safe to delete from images/): cave-bg-near, cave-floor, cave-platform, stalactite, lava-pit, crystal-spikes, crystal-bat, cave-crawler-walk, cave-crawler-squashed, enemy-poof, powerup-shield/-magnet/-speed, shield-bubble. `stalagmite-gem.png` in New Art From Meshy is not needed.
+- `sw.js` → `meteor-treasure-v9` (56 files). Backup of the 11 Dec cave version (index.html, main.js, sw.js, old cave backgrounds) in `_original-backup/cave-runner-v1/`.
+- Tested headless (1366×768 and phone 844×390 with touch): tap/hold/space jumps (rise 96–110 px vs 195 px), swipe ram, ram smashing + gem pop, hits, lava bounce, crush → game over → restart, full run → exit → surface level 2, pause/resume, offline reload with all new art cached. No errors. **Not yet played on a real phone — jump timing, speed and difficulty need the owner's play-test.**
 
 ### Pending small tasks
 - [ ] **privacy.html still contains the placeholder `[your email address]`** — replace before any store submission.
@@ -163,7 +191,8 @@ Wrap with Capacitor, bundling game files locally. Needs Mac/cloud build + Apple 
 ### Open decisions
 - [x] ~~Phaser 3 vs Phaser 2~~ — done: ported to Phaser 4.2.1 (see §4).
 - [x] ~~Rover explosion~~ — done with Meshy `rover-explode` (right + left versions).
-- [ ] Exact trigger for opening the cave (time survived, number of gems, or number of meteor impacts) and cave run length.
+- [x] ~~Cave trigger and length~~ — 60 s on the surface, 45 s cave run (settings `surfacetimetocave`, `caveduration`).
+- [ ] After play-testing: jump height/feel, cave speed, difficulty per level, whether the surface should use hearts too.
 
 ---
 
@@ -175,13 +204,13 @@ Wrap with Capacitor, bundling game files locally. Needs Mac/cloud build + Apple 
 | `Rover_Sprites-Idle.png` | 190×240 = 2×2 of 95×120 | Duplicate of the standing frames — not needed. |
 | `rover-explode.png` | 1140×120 = 12 × 95×120 | ✅ In game as `images/rover-explode-right.png`. |
 | `rover-explode-left.png` | 1140×120 = 12 × 95×120 | ✅ In game as `images/rover-explode-left.png` (extra left-facing version made by owner). |
-| `rover-jump.png` | 570×120 = 6 × 95×120 | ✅ Checked, correct grid. Not used yet — for the cave runner. |
+| `rover-jump.png` | 570×120 | Superseded by v2 — not needed. |
+| `rover-jump-v2.png` | 570×120 = 6 × 95×120 | ✅ Ready. Frames 1–2 rising loop, 3–4 falling loop: identical size/position, treads 6 px above the frame bottom (no built-in vertical motion). 5–6 landing squash + recover, treads on the bottom edge. Pose difference between rising and falling is mild, and each loop's two frames are nearly identical → code adds a small tilt (lean back rising, forward falling). Frame 5's dust touches the right frame edge (harmless). Copy into `images/rover-jump.png` when the cave is built. |
 | `Meteor-Treasure-BG-Open-Sky.jpg` | 1366×768 | ✅ Ready. New night sky (Earth, stars, mesas). Blue-grey band at the bottom is covered by the ground. |
 | `Meteor-Treasure-BG-Open-Sky-Daylight.jpg` | 1366×768 | ✅ Ready. Day sky; mountains line up with the night version → smooth crossfade possible. |
 | `Meteor-Treasure-BG-Cave-Runner.jpg` | 1366×768 | ⚠️ Floor is painted into the image and the left/right edges don't match (visible seam when repeated). Usable as a static backdrop for the prototype; replace with floor-less seamless layers (#12–14) + separate floor tile (#15). |
 
-### Next coding step
-Surface game wiring is done (§4). Next: build the cave runner prototype with placeholder shapes.
+| All files #3, #5, #6, #9–#30 (11 Dec) | see §2 | ✅ Checked and in the game. `powerup-magnet` reads more like a red face than a magnet — fine to keep, or regenerate later. |
 
 ---
 
@@ -200,9 +229,15 @@ Surface game wiring is done (§4). Next: build the cave runner prototype with pl
 2D cartoon game sprite sheet of the same yellow Mars rover from the reference image, facing right, being destroyed by a meteor hit. 12 frames in one horizontal row, each frame exactly 95x120 pixels, total image 1140x120. Frame 1: normal rover. Frames 2-3: white flash, eyes wide in shock. Frames 4-6: sparks, body cracking, antenna snapping. Frames 7-9: rover bursts apart into pieces (wheels, head, wing panels) with orange-yellow explosion. Frames 10-12: pieces scattered on the ground with grey smoke fading. Flat cel-shaded cartoon style matching the reference, transparent background, rover's treads touching the bottom edge of each frame, no text, no gaps between frames.
 ```
 
-**2. `rover-jump.png`** — 6 frames × 95×120 = 570×120
+**2. `rover-jump.png`** (v2 — physics-driven jump states; replaces the first version) — 6 frames × 95×120 = 570×120
+Jump height/time come from physics; code picks the animation by state: frames 1–2 = rising loop (velocity up), 3–4 = falling loop (velocity down), 5–6 = landing squash (played once on touchdown).
 ```
-2D cartoon game sprite sheet of the same yellow Mars rover from the reference image, facing right, jumping. 6 frames in one horizontal row, each frame exactly 95x120 pixels, total image 570x120. Frame 1: crouch, body squashed down, treads compressed. Frame 2: launch, body stretched upward. Frame 3: rising, wheels tucked. Frame 4: peak of jump, happy excited eyes. Frame 5: falling, wheels reaching down. Frame 6: landing squash with small dust puff. Rover stays centered horizontally in every frame. Flat cel-shaded cartoon style matching the reference, transparent background, no text, no gaps between frames.
+2D cartoon game sprite sheet of the same yellow Mars rover from the reference image, facing right, for a physics-driven jump in a platform game. 6 frames in one horizontal row, each frame exactly 95x120 pixels, total image 570x120. Frames 1-2 RISING loop: rover airborne, body tilted slightly back, wheels tucked up close to the body and spinning, antenna and wing panels swept back, happy excited eyes. Frames 3-4 FALLING loop: rover airborne, body tilted slightly forward, wheels stretched down ready to land, antenna pointing up, eyes wide open. Frames 5-6 LANDING: frame 5 body squashed down with treads flat on the ground and a small dust puff at both sides, frame 6 back to normal standing shape with the dust fading. In frames 1-4 the rover is the same size and in the same position, centered horizontally, with the bottom of the treads 6 pixels above the bottom edge. In frames 5-6 the treads touch the bottom edge. Flat cel-shaded cartoon style matching the reference, transparent background, no text, no gaps between frames.
+```
+
+**2b. `rover-flip.png`** (optional, Contra-style somersault for double jump / springs) — 8 frames × 120×120 = 960×120
+```
+2D cartoon game sprite sheet of the same yellow Mars rover from the reference image doing a full forward somersault in mid-air. 8 frames in one horizontal row, each frame exactly 120x120 pixels, total image 960x120. The rover rotates forward 45 degrees per frame, completing one full turn, curled up compactly with wheels tucked in, motion swoosh lines around it. The rover's center stays at the exact center of every frame and it stays the same size. Looping animation. Flat cel-shaded cartoon style matching the reference, transparent background, no text, no gaps between frames.
 ```
 
 **3. `rover-hurt.png`** — 4 frames × 95×120 = 380×120
@@ -360,50 +395,28 @@ Recreate the reference rover sprite sheet at exactly double resolution: same lay
 ### Art checklist
 | # | File | Status |
 |---|---|---|
-| — | Rover standing/driving (v2) | ✅ received |
-| — | Night sky, day sky | ✅ received |
-| — | Cave background (floor baked in) | ⚠️ received, replace with #12–15 |
-| 1 | rover-explode (+ left version) | ✅ received, in game |
-| 2 | rover-jump | ✅ received (for cave) |
-| 3 | rover-hurt | ⬜ |
-| 4 | rover-drive-hd (optional) | ⬜ |
-| 5 | meteor | ⬜ |
-| 6 | meteor-impact | ⬜ |
-| 7 | gem-blue | ⬜ |
-| 8 | gem-red | ⬜ |
-| 9 | gem-purple | ⬜ |
-| 10 | surface-ground | ⬜ |
-| 11 | cave-entrance | ⬜ |
-| 12 | cave-bg-far | ⬜ |
-| 13 | cave-bg-mid | ⬜ |
-| 14 | cave-bg-near | ⬜ |
-| 15 | cave-floor | ⬜ |
-| 16 | cave-platform | ⬜ |
-| 17 | stalactite | ⬜ |
-| 18 | lava-pit | ⬜ |
-| 19 | boulder | ⬜ |
-| 20 | crystal-spikes | ⬜ |
-| 21 | crystal-bat | ⬜ |
-| 22 | cave-crawler-walk | ⬜ |
-| 23 | cave-crawler-squashed | ⬜ |
-| 24 | enemy-poof | ⬜ |
-| 25 | powerup-shield | ⬜ |
-| 26 | powerup-magnet | ⬜ |
-| 27 | powerup-speed | ⬜ |
-| 28 | shield-bubble | ⬜ |
-| 29 | heart | ⬜ |
-| 30 | btn-jump | ⬜ |
+| — | Rover standing/driving (v2), night sky, day sky | ✅ in game |
+| — | Cave background with floor baked in | not needed (replaced by #12–15) |
+| 1 | rover-explode (+ left version) | ✅ in game |
+| 2 | rover-jump-v2 | ✅ in game |
+| 2b | rover-flip (optional) | ⬜ optional |
+| 3 | rover-hurt | ✅ in game |
+| 4 | rover-drive-hd (optional) | ⬜ optional |
+| 5 | meteor | ✅ in game |
+| 6 | meteor-impact | ✅ in game |
+| 7 | gem-blue | ⬜ **not made yet** (old blue gem used) |
+| 8 | gem-red | ⬜ **not made yet** (old red gem used) |
+| 9–30 | gem-purple, surface-ground, cave-entrance, cave-bg-far/mid/near, cave-floor, cave-platform, stalactite, lava-pit, boulder, crystal-spikes, crystal-bat, cave-crawler-walk, cave-crawler-squashed, enemy-poof, powerup-shield/magnet/speed, shield-bubble, heart, btn-jump | ✅ all in game |
 
 ---
 
 ## 10. Suggested next steps (in order)
 
-1. ~~Decide Phaser version~~ ✅ Phaser 4.2.1.
-2. ~~Wire new rover + day/night + explosion into the surface game~~ ✅ done — **owner tests locally on a phone and pushes.**
-3. Claude builds the **cave runner prototype with placeholder shapes** (auto-run, jump, stalactites, gaps, gems, link from surface); owner tests feel on phone.
-4. Generate Meshy art in priority order (#1, #10, then #12–16, then the rest); Claude checks each sheet and swaps it in.
-5. Fill in privacy email; bump `CACHE_NAME`; push.
-6. Android packaging (§6), Microsoft Store, then iOS.
+1. ~~Phaser 4 port, new surface art~~ ✅
+2. ~~Cave runner with all art + surface/cave loop~~ ✅ — **owner play-tests on a real phone** (jump feel, speed, difficulty) and reports what to tune.
+3. Optional art: gem-blue (#7), gem-red (#8) so all gems match the new style; maybe a clearer magnet icon. New sounds would help (jump, stomp, hurt, power-up, cave ambience).
+4. Fill in privacy email; bump `CACHE_NAME`; push.
+5. Android packaging (§6), Microsoft Store, then iOS.
 
 ## 11. Notes for Claude when resuming
 - Ask the owner to connect the folder `C:\Raj Kiran Singh\Games\PWA\MeteorTreasure2` (desktop app → Add folder) if it isn't connected; read files from there, write changes back there.

@@ -1,0 +1,23 @@
+[package]
+name = "meteor-treasure"
+version = "1.0.0"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.61", features = [
+    "Foundation",
+    "Services_Store",
+    "Win32_Foundation",
+    "Win32_UI_Shell",
+] }
+
+[profile.release]
+lto = true
+opt-level = "s"

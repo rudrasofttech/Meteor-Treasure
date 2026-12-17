@@ -1,6 +1,6 @@
 // IMPORTANT: change CACHE_NAME (v2 -> v3 ...) every time you upload a new version,
 // otherwise players keep getting the old cached files.
-const CACHE_NAME = 'meteor-treasure-v5';
+const CACHE_NAME = 'meteor-treasure-v13';
 
 // Every file the game needs to run offline. Names must match the real files exactly,
 // including capital letters (web servers are case-sensitive).
@@ -10,20 +10,56 @@ const ASSETS = [
     'manifest.json',
     'privacy.html',
     'js/main.js',
+    'js/licence.js',
     'js/phaser.min.js',
     // Images
     'images/Splash-Screen.jpg',
     'images/sky-day.jpg',
     'images/sky-night.jpg',
+    'images/surface-ground.png',
+    'images/surface-ground-lip.png',
+    'images/crater-open.png',
+    'images/crater-front.png',
+    'images/blast-fireball.png',
+    'images/blast-smoke.png',
+    'images/blast-column.png',
+    'images/blast-shockwave.png',
+    'images/dust-devil.png',
+    'images/particles.png',
+    'images/stalagmite-root.png',
+    'images/meteor.png',
+    'images/meteor-impact.png',
+    'images/Sprites_BlueGem_42x50.png',
+    'images/redgem-sprite.png',
     'images/rover.png',
     'images/rover-explode-right.png',
     'images/rover-explode-left.png',
-    'images/Efx_Explosion_v02.png',
-    'images/Sprites_BlueGem_42x50.png',
-    'images/redgem-sprite.png',
-    'images/Meteor_Sprites.png',
-    'images/Ground_1366x768.png',
-    'images/dirtlayer.png',
+    'images/rover-hurt.png',
+    'images/rover-jump.png',
+    'images/rover-ram.png',
+    'images/cave-bg-far.jpg',
+    'images/cave-bg-mid.png',
+    'images/cave-ceiling.png',
+    'images/cave-ground-fill.png',
+    'images/cave-ground-crust.png',
+    'images/stalagmite.png',
+    'images/stalagmite-smash.png',
+    'images/lava-surface.png',
+    'images/collapse-wall.png',
+    'images/boulder.png',
+    'images/gem-blue.png',
+    'images/gem-red.png',
+    'images/gem-purple.png',
+    'images/gem-burst.png',
+    'images/dust-cloud.png',
+    'images/rock-chunks.png',
+    'images/lava-splash.png',
+    'images/lava-bubble.png',
+    'images/rover-crushed.png',
+    'images/btn-ram.png',
+    'images/collapse-icons.png',
+    'images/heart.png',
+    'images/btn-jump.png',
     'images/score-panel.png',
     'images/Popup.png',
     'images/left.png',
@@ -72,8 +108,12 @@ self.addEventListener('activate', function (event) {
 
 // Cache-first: serve from cache, fall back to network.
 // If offline and the page itself isn't cached, fall back to the cached index.html.
+// While testing on your own PC (localhost / 127.0.0.1) always load fresh files, so edits show up straight away
+var LOCAL_DEV = self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
+
 self.addEventListener('fetch', function (event) {
     if (event.request.method !== 'GET') return;
+    if (LOCAL_DEV) return;
     event.respondWith(
         caches.match(event.request, { ignoreSearch: true }).then(function (cached) {
             if (cached) {

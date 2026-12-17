@@ -1,0 +1,26 @@
+{
+  "name": "meteor-treasure",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Meteor Treasure store apps: Android + iOS (Capacitor) and Windows (Tauri). Game files are bundled, nothing loads from a server.",
+  "scripts": {
+    "copy": "node scripts/copy-game.js",
+    "android:add": "npm run copy && npx cap add android",
+    "android": "npm run copy && npx cap sync android && npx cap open android",
+    "ios:add": "npm run copy && npx cap add ios",
+    "ios": "npm run copy && npx cap sync ios && npx cap open ios",
+    "windows:dev": "npm run copy && npx tauri dev",
+    "windows": "npm run copy && npx tauri build"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/ios": "^9.2.0",
+    "@capacitor-community/admob": "^9.1.0",
+    "cordova-plugin-purchase": "^13.20.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.0",
+    "@tauri-apps/cli": "^2.13.1"
+  }
+}
