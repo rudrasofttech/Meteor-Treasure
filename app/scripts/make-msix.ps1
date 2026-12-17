@@ -23,4 +23,15 @@ Copy-Item (Join-Path $app 'msix\Assets') (Join-Path $stage 'Assets') -Recurse
 Remove-Item $out -Force -ErrorAction SilentlyContinue
 & $makeappx.FullName pack /d $stage /p $out /o
 if ($LASTEXITCODE -ne 0) { throw 'makeappx failed' }
-Write-Host "Done: $out  (upload this in Partner Center > Packages; the Store signs it for you)"
+
+# The Store needs a bundle for this app (its old versions were .appxbundle), so wrap the .msix in one
+$bundleDir = Join-Path $app 'msix\bundle'
+$bundle    = Join-Path $app 'MeteorTreasure.msixbundle'
+Remove-Item $bundleDir -Recurse -Force -ErrorAction SilentlyContinue
+New-Item $bundleDir -ItemType Directory | Out-Null
+Copy-Item $out $bundleDir
+$ver = ([xml](Get-Content (Join-Path $app 'msix\AppxManifest.xml'))).Package.Identity.Version
+Remove-Item $bundle -Force -ErrorAction SilentlyContinue
+& $makeappx.FullName bundle /d $bundleDir /p $bundle /bv $ver /o
+if ($LASTEXITCODE -ne 0) { throw 'makeappx bundle failed' }
+Write-Host "Done: $bundle  (upload this in Partner Center > Packages; the Store signs it for you)"
