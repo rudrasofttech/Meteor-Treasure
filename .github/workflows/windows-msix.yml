@@ -1,6 +1,6 @@
 # Builds the Microsoft Store package (MeteorTreasure.msix) on GitHub's Windows machines.
 # Run it: GitHub > Actions > "Build Windows MSIX" > Run workflow.
-# Download the result from the finished run (Artifacts > MeteorTreasure-msix), then upload it in Partner Center.
+# Download the result from the finished run (Artifacts > MeteorTreasure-msix) and upload MeteorTreasure.msixbundle in Partner Center.
 name: Build Windows MSIX
 
 on:
@@ -43,4 +43,4 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: MeteorTreasure-msix
-          path: app/MeteorTreasure.msix
+          path: app/MeteorTreasure.msixbundle
