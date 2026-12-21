@@ -2470,5 +2470,7 @@ var game = new Phaser.Game({
     },
     physics: { default: 'arcade', arcade: { gravity: { x: 0, y: 0 }, debug: false } },
     input: { activePointers: 2 },
+    // Windows app (Tauri/WebView2): requestAnimationFrame only fires ~1x a second there, so drive the loop with timers (21 Dec 2026)
+    fps: { target: 60, forceSetTimeOut: Licence.platform === 'windows' },
     scene: [InitScene, MainScene, CaveScene, HudScene]
 });

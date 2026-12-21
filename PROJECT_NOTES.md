@@ -1,8 +1,8 @@
 # Meteor Treasure — Project Notes & Handover
 
-_Last updated: 18 December 2026 (00:40 IST)_
+_Last updated: 21 December 2026 (13:00 IST)_
 
-> **▶ RESUME HERE:** the Microsoft Store test flight is half-done — see **§12 Where we stopped (18 Dec 2026)**.
+> **▶ RESUME HERE:** website ready to upload by FTP, Windows test flight **in certification** — see **§13 Where we stopped (21 Dec 2026)**. (§12 is the older 18 Dec state.)
 
 **To resume:** give this file to Claude and say what you want to do next. Everything needed to carry the work forward is in here.
 
@@ -90,7 +90,7 @@ No longer used (safe to delete): `js/phaser.js`, `images/Rover_Sprites.png`, `im
 - **Surface controls:** left/right arrows or A/D; touch = hold left or right half. **Cave controls:** tap anywhere / Space / ↑ / W to jump; hold for a higher jump, let go early for a short hop; jumps pressed just before landing or just after running off an edge still count. **Everywhere:** P or Esc pauses (tap or P to continue); Space/Enter or tap restarts after game over. Touches starting on the top-right buttons are ignored by the game.
 - **Surface:** meteors every 350 ms, 20% of impacts leave a gem (blue 1 pt / red 10 pts). Day/night crossfade (30 s day, 6 s fade, 30 s night); ground and rover darken a little at night. One meteor hit = game over (set `surfacehearts = true` to use hearts on the surface too).
 - **Cave (redesigned 14 Dec 2026, replaces the description below):** the rover stays at a fixed spot and the cave scrolls past. The floor is **generated as it goes** (bumpy, slopes, never repeats), painted from `cave-ground-fill` + `cave-ground-crust` onto 512 px canvas pieces. **No enemies.** Obstacles: stalagmites (3 sizes, sunk into a mound of floor with rubble so they look rooted), double stalagmites, lava lakes (bubbling, splashing, embers), boulders (old art). **Two jumps:** quick tap = hop (115 px), hold > 130 ms = big jump (215 px, floats a little). **Ram:** swipe right / → / D / SHIFT / ram button bottom-left; lasts 1 s, smashes stalagmites and boulders, then recharges 6 s (ring on the button). **Gems hidden in stalagmites:** all look the same; 25% hold a gem (blue 64% / red 28% / purple 8% of those), revealed only by ramming. **Collapse:** a rock wall chases the rover; a hit (stalagmite, boulder, lava) slows the rover and the wall closes in (COLLAPSE meter top-left turns to DANGER!); a second hit within 10 s = crushed (game over); 10 s of clean driving = "You got away!". Falling in lava = a hit + bounce out. Speed rises 30% during a run. After 45 s: "Exit ahead!", light grows, back to the surface one level harder. Particles everywhere (wheel dust, landing dust, ram trail, smash rocks, gem sparkles, lava embers/drops, collapse rocks/dust, ambient motes, crystal spores, drips) — particle shapes are drawn in code until Meshy `particles.png` arrives. Old cave description (11 Dec): Built from 13 hand-made sections joined at random (`chunkList()` in main.js): flat, gap, lava, spikes, stalactites (shake then drop and stick in the floor), boulder (rolls towards you), crawlers, bats (low = jump over, high = don't jump into), platforms over a pit, stairs of platforms, power-up, and from level 2 "gauntlet" and "lava-bats". 3 hearts per cave run; a hit = hurt animation + 1.5 s flashing invincibility; falling into a pit or lava costs a heart and throws the rover back up. Jumping on crawlers and bats defeats them (+5). Gems: blue 1, red 10, purple 25. Power-ups: shield 8 s (blocks hits, bubble around rover), magnet 10 s (pulls gems in), speed 5 s (×1.7 speed and smashes through things). After 45 s a long safe stretch with a gem trail leads out.
-- **Settings in index.html:** surface: `meteorspawnms`, `meteoracceleration`, `meteoraccincreaserate`, `maxmeteoracceleration`, `meteorspeed`, `roverdefaultspeed`, `rovermaxspeed`, `gemchance`, `redgemshare`, `dayduration`, `nightduration`, `skyfadeduration`. Loop/cave (14 Dec): `surfacetimetocave` 30, `surfacehearts` false, `cavehearts` 3 (surface only now), `caveduration` 45, `cavespeed` 420, `cavegravity` 2600, `cavesmalljump` 115, `cavelongjump` 215, `cavelongholdms` 130, `ramduration` 1.0, `ramcooldown` 6, `caverecover` 10, `stalagmitegemchance` 0.25, `gemsharered` 0.28, `gemsharepurple` 0.08.
+- **Settings in index.html:** surface: `meteorspawnms`, `meteoracceleration`, `meteoraccincreaserate`, `maxmeteoracceleration`, `meteorspeed`, `roverdefaultspeed`, `rovermaxspeed`, `gemchance`, `redgemshare`, `dayduration`, `nightduration`, `skyfadeduration`. Loop/cave (14 Dec): `surfacetimetocave` 60, `surfacehearts` false, `cavehearts` 3 (surface only now), `caveduration` 60, `cavespeed` 420, `cavegravity` 2600, `cavesmalljump` 115, `cavelongjump` 215, `cavelongholdms` 130, `ramduration` 1.5, `ramspeed` 2.6, `ramcooldown` 6, `caverecover` 10, `stalagmitegemchance` 0.25, `gemsharered` 0.28, `gemsharepurple` 0.08, `roverenginesound` false (21 Dec: engine hum switched off).
 - **Drawing order** is fixed with the `DEPTH` table at the top of main.js (surface: sky, ground, cave entrance, gems, explosions, rover, meteors, ground lip in front; cave: backgrounds behind, then floor, lava/platforms, hazards, pickups, enemies, effects, shield; HUD is its own scene on top).
 - **Hit boxes** are smaller than the pictures (rover 70×96 / 66×96, meteor = rock only, stalactite = tip, boulder = circle).
 - **Sound:** no new sounds yet — gem sound is reused for gems/power-ups/stomps, explosion sound for hits. Mute = Phaser global mute, saved as `localStorage.volume`.
@@ -139,7 +139,7 @@ No longer used (safe to delete): `js/phaser.js`, `images/Rover_Sprites.png`, `im
 - Tested headless (1366×768 and phone 844×390 with touch): tap/hold/space jumps (rise 96–110 px vs 195 px), swipe ram, ram smashing + gem pop, hits, lava bounce, crush → game over → restart, full run → exit → surface level 2, pause/resume, offline reload with all new art cached. No errors. **Not yet played on a real phone — jump timing, speed and difficulty need the owner's play-test.**
 
 ### Pending small tasks
-- [ ] **privacy.html still contains the placeholder `[your email address]`** — replace before any store submission.
+- [x] ~~privacy.html placeholder email~~ — done (contact@rudrasofttech.com). 21 Dec: rewritten to cover Google ads (web), AdMob (Android) and store purchases.
 - [ ] `https://www.rudrasofttech.com/.well-known/assetlinks.json` does not exist yet (created during Android packaging, see §6).
 
 ---
@@ -152,7 +152,7 @@ No longer used (safe to delete): `js/phaser.js`, `images/Rover_Sprites.png`, `im
 4. Prefer lowercase file names with hyphens and no spaces for all new assets.
 5. Keep images small (frames near their on-screen size; compress PNGs). Current heavy files: Rover_Sprites.png 1 MB, Sci Fi theme 4.mp3 1.5 MB.
 6. Push changes: `git add .` → `git commit -m "message"` → `git push`. **Store apps are bundled, so web updates do NOT reach them** — every game change needs a new store build (`app/README.md`).
-7. **Windows package version** (`app/msix/AppxManifest.xml` → `Version`) must go up for every Store upload and must stay above the old 2016 package (**2016.811.1813.0**). Use the date: `YYYY.MMDD.N.0` (current: **2026.1218.1.0**). The last number must be 0.
+7. **Windows package version** (`app/msix/AppxManifest.xml` → `Version`) must go up for every Store upload and must stay above the old 2016 package (**2016.811.1813.0**). Use the date: `YYYY.MMDD.N.0` (current: **2026.1221.1.0**). The last number must be 0.
 8. The Windows Store upload must be the **.msixbundle**, never the plain .msix (the old app was an .appxbundle, so the Store insists on bundles).
 
 ---
@@ -473,3 +473,24 @@ Older list:
 - Then delete the spare `app/windows-msix.yml` (real copy is `.github/workflows/windows-msix.yml`), commit, push.
 - Branch `main` only has the workflow file; the game work is all on `Version3` — merge into `main` when ready.
 - The Meshy art folder may have been renamed by the owner (was `New Art From Meshy`). Nothing in the game or build depends on its name.
+
+---
+
+## 13. Where we stopped (21 Dec 2026, 13:00 IST)
+
+### Done 21 Dec 2026
+- **Pre-release check:** all 74 files in `sw.js` ASSETS exist with exact names (7.6 MB). Full headless play-through at 1366×768 and 844×390 (surface → crater → cave → level 2 → game over → restart) and a real offline reload: no errors.
+  - Testing tip: `sw.js` skips its cache on `localhost`/`127.0.0.1` (`LOCAL_DEV`), so offline tests must use another host name (e.g. Chrome `--host-resolver-rules=MAP meteor.test 127.0.0.1` + `--unsafely-treat-insecure-origin-as-secure`). The install popup covers the first click unless `mtInstallDismissed` = 1.
+- **privacy.html** rewritten for ads (old one: `_original-backup/privacy-old-2026-12-10.html`).
+- **Dust devils:** only one on screen at a time, then a 3–6 s calm gap (`updateDevils` in main.js).
+- **Rover engine sound off** everywhere (setting `roverenginesound` in index.html; also the dust-devil catch sound).
+- `sw.js` → `meteor-treasure-v14`. MSIX version → **2026.1221.1.0**. Backups of main.js / index.html / sw.js in `_original-backup/before-2026-12-21/`.
+- Git: pulled GitHub's 18 Dec commits, committed and pushed `3b1d3dc` "Web release + Store build 2026.1221.1.0" on `Version3`.
+- GitHub Actions run #6 (**50749621271**) built `MeteorTreasure.msixbundle` 2026.1221.1.0 → uploaded to flight **Version 2 test** (validated; old 2026.1218.0.0 .msix removed) → **submitted, in certification** (21 Dec 12:55 IST). The runFullTrust question was not asked.
+
+### Next steps, in order
+1. **Website:** upload by FTP to `/meteortreasure/`: `index.html`, `manifest.json`, `privacy.html`, `js/main.js`, `js/licence.js`, `js/phaser.min.js`, `images/`, `sound/`, and **`sw.js` last**. Leave out `app/`, `_original-backup/`, Meshy folder, `.git`, `.github`, notes/README, `js/phaser.js`. The live site was still the 2016 Phaser 2 game (cache `meteor-treasure-v2`) on 21 Dec. Then: apply for H5 Games Ads; turn on Google's EEA/UK consent message (AdSense → Privacy & messaging); after approval set `LICENCE_ADS.testMode = false`, bump `CACHE_NAME`, upload again.
+2. **Windows flight:** wait for the certification email (hours – 3 days). Install from the Store as `singh.rajkiran@hotmail.com` and play-test (window, sound, controls, cave, radio messages, game over).
+3. Then the public update (§12 step 5): Start update → same .msixbundle, remove 2016 packages, Windows 10/11 Desktop only, price + Free trial 15 days, age rating, new 1920×1080 screenshots, description with "Try free for 15 days".
+4. Still open: delete spare `app/windows-msix.yml` if not done; merge `Version3` into `main` when ready; surface gems still old art.
+
