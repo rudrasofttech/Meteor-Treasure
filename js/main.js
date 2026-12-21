@@ -739,7 +739,7 @@ class MainScene extends Phaser.Scene {
         this.sound.mute = isMuted();
         playMusic(this);
         this.engine = this.sound.add('rovermoving', { loop: true, volume: 0 });
-        this.engine.play();
+        if (roverenginesound) { this.engine.play(); }
 
         // ---- Sky: night underneath, day on top; day fades out and back in ----
         this.skyNight = this.add.image(0, 0, 'sky-night').setOrigin(0.5, 0).setDepth(DEPTH.sky);
@@ -937,7 +937,8 @@ class MainScene extends Phaser.Scene {
                 emitting: false, lifespan: 500, speed: { min: 20, max: 60 }, scale: { start: 0.8, end: 0 }, tint: 0xfff0a0, blendMode: 'ADD'
             }).setDepth(DEPTH.meteor);
         }
-        if (!this.caveTriggered && this.surfaceTime >= this.nextDevil) {
+        // only one dust devil on screen at a time
+        if (!this.caveTriggered && this.devils.length === 0 && this.surfaceTime >= this.nextDevil) {
             this.nextDevil = this.surfaceTime + Phaser.Math.Between(7000, 13000) * Math.max(0.6, 1 - 0.08 * this.level);
             var power = Phaser.Math.FloatBetween(0.6, 1.5) + 0.08 * this.level;
             var fromLeft = Math.random() < 0.5;
@@ -967,7 +968,7 @@ class MainScene extends Phaser.Scene {
                 this.pushV = push * (p > 1.05 ? 300 + 220 * p : 120 + 80 * p) * sf;
                 if (p > 1.05) { this.playerface = push > 0 ? 'right' : 'left'; }
                 this.cameras.main.shake(250, 0.004 * p);
-                this.sound.play('rovermoving', { volume: 0.4, rate: 0.6 });
+                if (roverenginesound) { this.sound.play('rovermoving', { volume: 0.4, rate: 0.6 }); }
                 game.events.emit('hud-notify', p > 1.05 ? 'Caught in a dust devil!' : 'Dizzy! Controls swapped!');
             }
             var off = sp.x < -120 * sf || sp.x > w + 120 * sf;
@@ -976,7 +977,11 @@ class MainScene extends Phaser.Scene {
                 this.tweens.add({ targets: sp, alpha: 0, duration: off ? 100 : 600, onComplete: function () { this.destroy(); }, callbackScope: sp });
                 if (dv.core) { this.tweens.add({ targets: dv.core, alpha: 0, duration: off ? 100 : 600, onComplete: function () { this.destroy(); }, callbackScope: dv.core }); }
             }
-            if (dv.dying && !sp.active) { this.devils.splice(i, 1); }
+            if (dv.dying && !sp.active) {
+                this.devils.splice(i, 1);
+                // short calm spell before the next one appears
+                this.nextDevil = Math.max(this.nextDevil, this.surfaceTime + Phaser.Math.Between(3000, 6000));
+            }
         }
     }
 
@@ -1330,7 +1335,7 @@ class CaveScene extends Phaser.Scene {
         this.sound.mute = isMuted();
         playMusic(this);
         this.engine = this.sound.add('rovermoving', { loop: true, volume: 0.3 });
-        this.engine.play();
+        if (roverenginesound) { this.engine.play(); }
 
         this.cameras.main.setBackgroundColor('#1a1426');
 

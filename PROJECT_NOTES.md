@@ -1,6 +1,8 @@
 # Meteor Treasure — Project Notes & Handover
 
-_Last updated: 14 December 2026_
+_Last updated: 18 December 2026 (00:40 IST)_
+
+> **▶ RESUME HERE:** the Microsoft Store test flight is half-done — see **§12 Where we stopped (18 Dec 2026)**.
 
 **To resume:** give this file to Claude and say what you want to do next. Everything needed to carry the work forward is in here.
 
@@ -20,11 +22,15 @@ _Last updated: 14 December 2026_
 | Editor | VS Code |
 | Art tool | Meshy AI — **Pro plan** (full commercial rights, no attribution needed). Meshy can output 2D art and sprite sheets directly. |
 
-### Release targets
-1. **Web link** — ✅ live
-2. **Android (Google Play)** — next, via PWABuilder (Trusted Web Activity). Owner already has a Google Play developer account.
-3. **Microsoft Store** — via PWABuilder (MSIX). Individual accounts are free.
-4. **iOS (later)** — via Capacitor (bundles files inside the app; plain PWA wrappers tend to be rejected by Apple). Needs a Mac or cloud build service + Apple Developer Program ($99/yr).
+### Release targets (changed 17 Dec 2026)
+**Owner's rule: the store apps are fully packaged — every game file is inside the app, nothing loads from a server.** (PWABuilder/TWA is no longer the plan.) Monetization lives in `js/licence.js`.
+
+| Platform | Packaging | Money |
+|---|---|---|
+| Website | as now (PWA + `sw.js`) | Google H5 Games Ads after every 2nd death (max 1/min) |
+| Android (Play) | Capacitor (`app/`) | AdMob ads after deaths + one-time **Remove Ads** (`remove_ads`) |
+| iOS (App Store) | Capacitor (`app/`), needs a Mac | 15-day trial ($0 IAP `free_trial_15_day`) → **Full Version** (`full_version`) |
+| Windows (Microsoft Store) | Tauri app packed as **.msixbundle** (`app/`) | Store's built-in **15-day free trial** → buy the game (no ads — AdSense isn't allowed in desktop apps) |
 
 ---
 
@@ -145,30 +151,35 @@ No longer used (safe to delete): `js/phaser.js`, `images/Rover_Sprites.png`, `im
 3. **Spritesheet frame sizes must divide the image exactly** (image width = columns × frame width, height = rows × frame height), with no padding or gaps.
 4. Prefer lowercase file names with hyphens and no spaces for all new assets.
 5. Keep images small (frames near their on-screen size; compress PNGs). Current heavy files: Rover_Sprites.png 1 MB, Sci Fi theme 4.mp3 1.5 MB.
-6. Push changes: `git add .` → `git commit -m "message"` → `git push`. The store apps load the website, so **web updates reach Android/Windows players automatically** — no new store upload is needed unless the manifest, app name or icons change.
+6. Push changes: `git add .` → `git commit -m "message"` → `git push`. **Store apps are bundled, so web updates do NOT reach them** — every game change needs a new store build (`app/README.md`).
+7. **Windows package version** (`app/msix/AppxManifest.xml` → `Version`) must go up for every Store upload and must stay above the old 2016 package (**2016.811.1813.0**). Use the date: `YYYY.MMDD.N.0` (current: **2026.1218.1.0**). The last number must be 0.
+8. The Windows Store upload must be the **.msixbundle**, never the plain .msix (the old app was an .appxbundle, so the Store insists on bundles).
 
 ---
 
 ## 6. Store release plan (next steps)
 
-### Android (Google Play) — via PWABuilder
-1. pwabuilder.com → enter `https://www.rudrasofttech.com/meteortreasure/` → Package for stores → Android → Generate.
-2. Options: **Package ID** `com.rudrasofttech.meteortreasure` (permanent), **Host** `www.rudrasofttech.com` (keep www), **Start URL** `/meteortreasure/index.html`, Display fullscreen, Orientation landscape, Signing key: create new.
-3. Download the zip: `.aab` (upload to Play), `assetlinks.json`, signing key + passwords. **Back up the signing key and passwords** — without them the app can never be updated.
-4. Upload `assetlinks.json` to `https://www.rudrasofttech.com/.well-known/assetlinks.json` (domain root, not the game folder).
-5. Play Console: create app, upload `.aab` to Closed testing (or Internal testing if no tester requirement).
-6. Play Console → Test and release → App integrity → App signing: copy Google's **SHA-256 fingerprint** and add it to `assetlinks.json` alongside PWABuilder's (otherwise the app shows a browser address bar).
-7. Listing: privacy URL `https://www.rudrasofttech.com/meteortreasure/privacy.html`; Data safety = no data collected/shared; Ads = none; content rating questionnaire; target audience 13+ recommended (under-13 triggers Families policy). Graphics: 512×512 icon (`images/icon-512.png`), 1024×500 feature graphic, 2+ screenshots.
-8. **Unknown — owner to check:** whether the Play account is *personal created after 13 Nov 2023* (then a closed test with **12+ testers opted in for 14 continuous days** is required before production; aim for 15–20 active testers) or organization/older (no requirement). Check in Play Console → Settings → Developer account.
-9. Claude offered to create the 1024×500 feature graphic and store screenshots.
+Full build and store-setup steps: **`app/README.md`**. Summary:
 
-### Microsoft Store
-PWABuilder → Windows → MSIX package → upload in Partner Center. Free individual account; no tester requirement.
+### Microsoft Store (in progress — see §12)
+- Listing already exists: Store ID **9WZDNCRCWF6S**, identity `63040RudraSofttech.MeteorTreasure`, publisher `CN=64D423FF-F013-452A-8056-58F38A3C97F9` (Rudra Softtech). Old packages from 2016 (Windows 8.1 + Windows Phone 8.1, free).
+- Build online: GitHub → **Actions → Build Windows MSIX → Run workflow** (branch **Version3**) → download artifact **MeteorTreasure-msix** → upload **MeteorTreasure.msixbundle**.
+- Workflow file: `.github/workflows/windows-msix.yml`; packing script: `app/scripts/make-msix.ps1`.
+- Store setup for release: price + **Free trial: 15 days** (Pricing and availability), remove old 2016 packages, new screenshots, say "Try free for 15 days" in the description. Existing players who already own it keep it free (they count as bought).
+- Trial can only really be tested after the paid update is live, with a Microsoft account that never had the game (`singh.rajkiran@hotmail.com` already owns it → always shows as bought).
 
-### iOS (later)
-Wrap with Capacitor, bundling game files locally. Needs Mac/cloud build + Apple Developer Program.
+### Android (Google Play) — Capacitor
+- `cd app` → `npm install` → `npm run android:add` (first time) → `npm run android` → Android Studio → signed .aab.
+- Play Console: one-time product **`remove_ads`**. AdMob app + interstitial; put the ad unit ID in `LICENCE_ADMOB` (`js/licence.js`) and set `testMode: false`; add the AdMob App ID meta-data to `AndroidManifest.xml`; add `app-ads.txt` to the website.
+- App ID set to `com.rudrasofttech.meteortreasure` (must match the Play listing if one exists).
+- Older Play notes still relevant: privacy URL, Data safety, content rating, 12-tester/14-day closed test rule for new personal accounts (check in Play Console → Settings).
 
-**Decision noted:** owner chose to make game changes (new art + new gameplay) **before** packaging for stores. Alternative still open: publish the current version now and ship the cave update later as an automatic web update (this would start the 14-day Play test clock earlier).
+### iOS — Capacitor (needs a Mac + Apple Developer $99/yr)
+- App price Free; IAPs (non-consumable): `free_trial_15_day` (Free, "15-day Free Trial") and `full_version` (paid). Xcode: add In-App Purchase capability. `npm run ios`.
+
+### Website
+- Real Google ads with publisher `ca-pub-5423074575740993` (same as Agni). `LICENCE_ADS.testMode` is `true` (Google test ads) until H5 Games Ads is approved for this game → then set `false`.
+- When uploading the website, leave out `app/`, `_original-backup/` and the Meshy art folder.
 
 ---
 
@@ -411,6 +422,13 @@ Recreate the reference rover sprite sheet at exactly double resolution: same lay
 ---
 
 ## 10. Suggested next steps (in order)
+_(Updated 18 Dec 2026 — see §12 first.)_
+
+0. **Finish the Microsoft Store test flight (§12), then submit the real update.**
+0b. Switch surface gems to the Meshy gems (old `Sprites_BlueGem_42x50.png` / `redgem-sprite.png` still used on the surface); optional new Meshy `stalagmite-smash` to match the new stalagmite.
+0c. Android build with Capacitor + AdMob; then iOS.
+
+Older list:
 
 1. ~~Phaser 4 port, new surface art~~ ✅
 2. ~~Cave runner with all art + surface/cave loop~~ ✅ — **owner play-tests on a real phone** (jump feel, speed, difficulty) and reports what to tune.
@@ -420,6 +438,38 @@ Recreate the reference rover sprite sheet at exactly double resolution: same lay
 
 ## 11. Notes for Claude when resuming
 - Ask the owner to connect the folder `C:\Raj Kiran Singh\Games\PWA\MeteorTreasure2` (desktop app → Add folder) if it isn't connected; read files from there, write changes back there.
-- Owner pushes to GitHub himself from VS Code (GitHub is not linked to Claude). Give him the git commands when changes are ready.
+- Owner pushes to GitHub himself from VS Code. Claude has no GitHub API access, but **can edit files, commit and run Actions on GitHub through the owner's browser (Claude in Chrome)** — the owner asked for this on 18 Dec. Partner Center is also done through the browser.
+- Claude's file-upload tool can't send files over 3.8 MB, so the owner drags the .msixbundle into Partner Center himself.
+- `.github/` can't be written through the folder connection — change workflows on GitHub in the browser.
 - Before writing changes, keep originals safe (backup copy) and test in a headless browser with all assets (serve from a sub-folder to mimic `/meteortreasure/`), including an offline reload check.
 - Re-check the art checklist (§9) against the contents of `images/` and `New Art From Meshy/` and update this file's checklist and "Last updated" date at the end of each session.
+
+---
+
+## 12. Where we stopped (18 Dec 2026, 00:40 IST)
+
+### Done 17 Dec 2026
+- **Gameplay:** ram = speed burst (2.6× for 1.5 s, flash/shake/trail, smashes every stalagmite/boulder even mid-air; `ramspeed`/`ramduration` in index.html). Random day/night start. Surface 60 s (`surfacetimetocave`), cave 60 s (`caveduration`). New Meshy `stalagmite.png` in `images/` (old one: `_original-backup/stalagmite-old.png`).
+- **HUD:** bigger gold/orange CAVE bar (Impact font, pulses at 80 %, "CAVE AHEAD!"). Ground Control radio panel (navy/cyan, typewriter text): crater message "Rover, do you copy? Big impact on our screens… you're OK? Great. Now get in that cave!" (`GROUND_CONTROL_MSGS`), first dust devil warning (`DUST_DEVIL_MSG`).
+- **Monetization:** `js/licence.js` (see §1 table). Test in a browser: `index.html?platform=web|android|ios|windows&test=1` (test panel bottom-left). Players are never locked out unless the store can actually sell (Agni rule). `sw.js` and the install popup only run on the website; `sw.js` cache → `meteor-treasure-v13`.
+- **Store app projects in `app/`:** Capacitor (Android/iOS), Tauri (Windows, `src-tauri/src/main.rs` reads the Store trial + opens purchase), `msix/AppxManifest.xml` + logos, `scripts/copy-game.js`, `scripts/make-msix.ps1`, `README.md`. The Windows code **compiled successfully** on GitHub Actions.
+
+### Microsoft Store test flight — current state
+- Partner Center → Meteor Treasure → **package flight "Version 2 test"** created, group **Testers** (`singh.rajkiran@hotmail.com`), ranked above the normal submission.
+- Upload attempts rejected so far: 2.0.0.0 and 3.0.0.0 (already used by the 2016 app) → plain .msix (Store requires a bundle) → bundle 2026.1218.0.0 (clashed with the leftover .msix of the same number).
+- The flight's Packages page still lists a leftover **MeteorTreasure.msix 2026.1218.0.0** marked "will be removed after you save" — it disappears when a valid bundle is uploaded and the page is saved.
+- Last build started: GitHub Actions run **50133680864** (version **2026.1218.1.0**, produces `MeteorTreasure.msixbundle`).
+
+### Next steps, in order
+1. Open https://github.com/rudrasofttech/Meteor-Treasure/actions/runs/50133680864 → Artifacts → **MeteorTreasure-msix** → unzip → **MeteorTreasure.msixbundle** (delete all older downloads).
+2. Partner Center → Meteor Treasure → flight **Version 2 test** → **Packages** → drag in the .msixbundle → wait for validation → **Save** (also removes the leftover .msix).
+3. Give the **runFullTrust** justification when asked: "Meteor Treasure is a desktop game built with Tauri; full trust is needed to run its game window."
+4. Flight overview → **Submit to the Store** → wait 1–3 days for certification → install from the Store with the tester account and play-test (window, sound, controls, cave, radio messages, game over).
+5. Then **Start update** on the main listing: upload the same .msixbundle, remove the 2016 packages, Windows 10/11 Desktop only, set price + **Free trial 15 days**, age rating (in-app purchases: yes), new 1920×1080 screenshots, description with "Try free for 15 days", submit.
+6. After it's live: test the trial with a Microsoft account that never had the game (badge, Buy Full Version, Trial Ended by moving the PC clock 16 days ahead).
+
+### Git housekeeping (do first when resuming)
+- Claude made commits **directly on GitHub** (branch `Version3`, and the workflow also on `main`): workflow file, version bumps to 2026.1218.1.0, bundle step in `make-msix.ps1`. → In VS Code on **Version3**: **Pull** before editing anything.
+- Then delete the spare `app/windows-msix.yml` (real copy is `.github/workflows/windows-msix.yml`), commit, push.
+- Branch `main` only has the workflow file; the game work is all on `Version3` — merge into `main` when ready.
+- The Meshy art folder may have been renamed by the owner (was `New Art From Meshy`). Nothing in the game or build depends on its name.
